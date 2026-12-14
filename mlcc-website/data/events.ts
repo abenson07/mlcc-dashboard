@@ -58,6 +58,9 @@ const EVENT_IMAGES = {
   audiobookWalk: "/images/one-seattle/reservoir-park.jpg",
   // Stock photo (Vitaly Gariev on Unsplash, Unsplash License) until Woven sends one of their studio.
   wovenYoga: "/images/events/woven-yoga.jpg",
+  // Cropped from the neighbor-made poster so card and hero crops don't cut off its text.
+  caroling: "/images/events/caroling-maple-leaf-park.jpg",
+  carolingPoster: "/images/events/caroling-maple-leaf-park-poster.webp",
 } as const;
 
 const EVENT_TIMEZONE = "America/Los_Angeles";
@@ -593,6 +596,34 @@ const SILENT_BOOK_CLUB_GREEN_LAKE_DETAIL: EventDetailContent = {
   ],
 };
 
+const CAROLING_DETAIL: EventDetailContent = {
+  blocks: [
+    {
+      kind: "paragraph",
+      text: "Do you love caroling and mingling with neighbors? A group of neighbors is organizing a sing-along evening at the Maple Leaf Park picnic shelter, with a band from the Salvation Army leading the music. Dress warm and bring your love of caroling!",
+    },
+    {
+      kind: "heading",
+      text: "What to expect",
+      size: "h5",
+    },
+    {
+      kind: "list",
+      items: [
+        "Live music from a Salvation Army band, with plenty of room to sing along",
+        "Classic carols that are easy to join, whether you know every word or just the chorus",
+        "Donations for charity are gladly accepted, never expected",
+        "Dress warm, since we'll be outside at the picnic shelter",
+      ],
+    },
+    {
+      kind: "image",
+      src: EVENT_IMAGES.carolingPoster,
+      alt: "Christmas Caroling in Maple Leaf Park poster: Friday, December 18 at 7 pm at the shelter off 85th and Roosevelt. Donations for charity gladly accepted.",
+    },
+  ],
+};
+
 export const events: Event[] = [
   event({
     slug: "silent-book-club-at-watershed-pub",
@@ -819,6 +850,18 @@ export const events: Event[] = [
     image: EVENT_IMAGES.audiobookWalk,
     href: "https://www.google.com/maps/search/?api=1&query=Maple%20Leaf%20Reservoir%20Park%20Seattle",
     detail: AUDIOBOOK_WALK_DETAIL,
+  }),
+  event({
+    slug: "caroling-in-maple-leaf-park",
+    title: "Caroling in Maple Leaf Park",
+    dateIso: "2026-12-19T03:00:00.000Z",
+    shortDescription: "Bundle up and sing carols with neighbors and a live band at the park shelter",
+    locationName: "Maple Leaf Park picnic shelter",
+    category: "Community",
+    image: EVENT_IMAGES.caroling,
+    href: "https://www.google.com/maps/search/?api=1&query=Maple%20Leaf%20Park%20Seattle",
+    mapQuery: "Maple Leaf Park, Seattle, WA",
+    detail: CAROLING_DETAIL,
   }),
   event({
     slug: "january-silent-book-club",
