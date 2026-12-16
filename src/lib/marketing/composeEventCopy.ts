@@ -33,6 +33,8 @@ export type ComposeEventCopyInput = {
   externalEventUrl?: string;
   externalOrgName?: string;
   externalOrgUrl?: string;
+  /** What the organizer wrote about the event (e.g. the dashboard's short description). */
+  organizerNotes?: string;
   voiceToneMarkdown: string;
 };
 
@@ -50,7 +52,9 @@ export async function composeEventMarketingCopy(
 
 Output a single JSON object only (no prose before or after) with keys:
 - "short_description" (string): a **very short** teaser for cards and event listings — target about **72 characters** (stay roughly **65–78**). One crisp phrase, plain text, neighborly. Not a mini-paragraph.
-- "body" (string): a longer, engaging description (several short paragraphs) suitable for an event detail page. Use plain paragraphs separated by blank lines (no HTML). Warm, specific, and actionable.
+- "body" (string): the description for the event detail page. Start with one or two short paragraphs on what is happening and who is hosting it. Then a line "## What to expect" followed by 3–4 bullet lines, each starting with "- ". Separate paragraphs and sections with a blank line. No HTML, no other markdown (no bold, no links). Warm, specific, and actionable.
+
+Treat organizer_notes, when given, as the source of truth: keep every fact in it (who organizes it, who performs, what to bring) and do not invent facts beyond the event facts and notes.
 
 Both must strictly follow the voice_and_tone guide provided in the user message.`;
 
@@ -64,6 +68,7 @@ Both must strictly follow the voice_and_tone guide provided in the user message.
     input.externalOrgName ? `Organizer name: ${input.externalOrgName}` : null,
     input.externalEventUrl ? `Event info URL: ${input.externalEventUrl}` : null,
     input.externalOrgUrl ? `Organizer URL: ${input.externalOrgUrl}` : null,
+    input.organizerNotes ? `organizer_notes: ${input.organizerNotes}` : null,
   ].filter(Boolean);
 
   const userContent = `voice_and_tone_guide (markdown):\n---\n${input.voiceToneMarkdown}\n---

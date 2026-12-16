@@ -1,4 +1,5 @@
 import type { Event, EventDetailContent } from "./events";
+import { parseEventBody } from "./eventBodyFormat";
 
 const EVENT_TIMEZONE = "America/Los_Angeles";
 const FALLBACK_IMAGE = "/images/events/maple-leaf-park3.jpg";
@@ -51,16 +52,8 @@ function mapsSearchHref(query: string): string {
 }
 
 function detailFromBody(body: string): EventDetailContent {
-  const parts = body
-    .split(/\n\n+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  return {
-    blocks: (parts.length > 0 ? parts : [body.trim()]).map((text) => ({
-      kind: "paragraph" as const,
-      text,
-    })),
-  };
+  const blocks = parseEventBody(body);
+  return { blocks: blocks.length > 0 ? blocks : [{ kind: "paragraph", text: body.trim() }] };
 }
 
 export function mapRowToMarketingEvent(row: PublishedEventRow): Event | null {
