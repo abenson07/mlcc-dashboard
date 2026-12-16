@@ -600,7 +600,7 @@ const CAROLING_DETAIL: EventDetailContent = {
   blocks: [
     {
       kind: "paragraph",
-      text: "Do you love caroling and mingling with neighbors? A group of neighbors is organizing a sing-along evening at the Maple Leaf Park picnic shelter, with a band from the Salvation Army leading the music. Dress warm and bring your love of caroling!",
+      text: "This caroling night is organized by a group of Maple Leaf neighbors, and we're glad to help spread the word. They've invited a band from the Salvation Army to lead a sing-along at the Maple Leaf Park picnic shelter, and everyone is welcome to join in. Dress warm and bring your love of caroling!",
     },
     {
       kind: "heading",
@@ -855,7 +855,7 @@ export const events: Event[] = [
     slug: "caroling-in-maple-leaf-park",
     title: "Caroling in Maple Leaf Park",
     dateIso: "2026-12-19T03:00:00.000Z",
-    shortDescription: "Bundle up and sing carols with neighbors and a live band at the park shelter",
+    shortDescription: "Neighbors are hosting a carol sing-along with a live band at the park",
     locationName: "Maple Leaf Park picnic shelter",
     category: "Community",
     image: EVENT_IMAGES.caroling,
