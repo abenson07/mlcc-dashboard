@@ -20,6 +20,7 @@ import {
   type EventDocumentAsset,
   type EventCoverAspect,
   type EventCoverPosition,
+  type EventFieldData,
 } from "@/lib/events/eventData";
 import { eventPageUrl } from "@/lib/events/eventQr";
 import { getApiBase } from "@/lib/apiBase";
@@ -74,6 +75,44 @@ const docThumbStyle = {
 };
 
 type PlaceSuggest = { placeId: string; mainText: string; secondaryText: string };
+
+const textareaStyle: React.CSSProperties = {
+  boxSizing: "border-box",
+  width: "100%",
+  resize: "none",
+  padding: 12,
+  borderRadius: "var(--linear-radius-md)",
+  border: "var(--linear-border-width) solid var(--linear-color-hairline)",
+  background: "var(--linear-color-canvas)",
+  color: "var(--linear-color-ink)",
+  fontSize: 13,
+  fontFamily: "inherit",
+  lineHeight: 1.45,
+};
+
+const WRITEUP_PLACEHOLDER = `A short intro about the event and who's hosting it.
+
+## What to expect
+- First thing to know
+- Second thing to know`;
+
+type EventMarketing = NonNullable<EventFieldData["marketing"]>;
+
+/** Folds the edited write-up back into field_data.marketing, marking human edits. */
+function writeupMarketing(
+  existing: EventMarketing | undefined,
+  writeup: string,
+): EventMarketing | undefined {
+  const body = writeup.trim();
+  if (body === (existing?.body ?? "").trim()) return existing;
+  if (!body) return existing ? { ...existing, body: "", editedAt: undefined } : undefined;
+  return {
+    shortDescription: existing?.shortDescription ?? "",
+    generatedAt: existing?.generatedAt ?? "",
+    body,
+    editedAt: new Date().toISOString(),
+  };
+}
 
 function useDebouncedCallback<T extends unknown[]>(fn: (...args: T) => void, delay: number) {
   const fnRef = useRef(fn);
@@ -437,6 +476,7 @@ export default function EventDetailsPanel({
   const [address, setAddress] = useState("");
   const [locationIsGeneric, setLocationIsGeneric] = useState(false);
   const [description, setDescription] = useState("");
+  const [writeup, setWriteup] = useState("");
   const [documents, setDocuments] = useState<EventDocumentAsset[]>(DEFAULT_DOCUMENTS);
   const [initialized, setInitialized] = useState(false);
   const [baseline, setBaseline] = useState("");
@@ -451,6 +491,8 @@ export default function EventDetailsPanel({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const docFileRef = useRef<HTMLInputElement>(null);
+  const writeupRef = useRef<HTMLTextAreaElement>(null);
+  const writeupImageRef = useRef<HTMLInputElement>(null);
   const [docUploadId, setDocUploadId] = useState<string | null>(null);
 
   const snapshot = useMemo(
@@ -465,6 +507,7 @@ export default function EventDetailsPanel({
         address,
         locationIsGeneric,
         description,
+        writeup,
         documents,
       }),
     [
@@ -477,6 +520,7 @@ export default function EventDetailsPanel({
       address,
       locationIsGeneric,
       description,
+      writeup,
       documents,
     ],
   );
@@ -494,6 +538,7 @@ export default function EventDetailsPanel({
     const nextAddress = event.fieldData.address ?? "";
     const nextGeneric = Boolean(event.fieldData.location_is_generic);
     const nextDescription = event.fieldData.description ?? "";
+    const nextWriteup = event.fieldData.marketing?.body ?? "";
     const docs = event.fieldData.documents;
     const nextDocs =
       docs && docs.length > 0
@@ -509,6 +554,7 @@ export default function EventDetailsPanel({
     setAddress(nextAddress);
     setLocationIsGeneric(nextGeneric);
     setDescription(nextDescription);
+    setWriteup(nextWriteup);
     setDocuments(nextDocs);
     setBaseline(
       JSON.stringify({
@@ -521,6 +567,7 @@ export default function EventDetailsPanel({
         address: nextAddress,
         locationIsGeneric: nextGeneric,
         description: nextDescription,
+        writeup: nextWriteup,
         documents: nextDocs,
       }),
     );
@@ -565,6 +612,7 @@ export default function EventDetailsPanel({
         address: address.trim() || undefined,
         location_is_generic: locationIsGeneric,
         description: description.trim(),
+        marketing: writeupMarketing(fd.marketing, writeup),
         documents,
         capacity: undefined,
       };
@@ -598,6 +646,7 @@ export default function EventDetailsPanel({
         address: event.fieldData.address ?? "",
         locationIsGeneric: Boolean(event.fieldData.location_is_generic),
         description: event.fieldData.description ?? "",
+        writeup: event.fieldData.marketing?.body ?? "",
         documents:
           event.fieldData.documents && event.fieldData.documents.length > 0
             ? event.fieldData.documents
@@ -655,6 +704,33 @@ export default function EventDetailsPanel({
       setUploadingImage(false);
       setDocUploadId(null);
       if (docFileRef.current) docFileRef.current.value = "";
+    }
+  }
+
+  async function handleWriteupImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (writeupImageRef.current) writeupImageRef.current.value = "";
+    if (!file || readOnly) return;
+    if (file.size > MAX_COVER_UPLOAD_BYTES) {
+      setError("That image is too large (max 20MB) — try a smaller file.");
+      return;
+    }
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const url = await uploadCoverImage(file);
+      const line = `![Describe this image](${url})`;
+      const el = writeupRef.current;
+      setWriteup((prev) => {
+        const at = el ? el.selectionStart : prev.length;
+        const before = prev.slice(0, at).replace(/\s+$/, "");
+        const after = prev.slice(at).replace(/^\s+/, "");
+        return [before, line, after].filter(Boolean).join("\n\n");
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload image");
+    } finally {
+      setUploadingImage(false);
     }
   }
 
@@ -956,31 +1032,67 @@ export default function EventDetailsPanel({
                 <VStack gap={1.5}>
                   <VStack gap={0.5}>
                     <Text weight="medium" display="block">
-                      Description
+                      Short description
                     </Text>
                     <Text size="sm" color="secondary" display="block">
-                      Promotional copy for the event page
+                      One line shown on event cards and listings
                     </Text>
                   </VStack>
                   <textarea
                     value={description}
                     disabled={readOnly}
                     onChange={(e) => setDescription(e.target.value)}
-                    style={{
-                      boxSizing: "border-box",
-                      width: "100%",
-                      aspectRatio: "16 / 3",
-                      resize: "none",
-                      padding: 12,
-                      borderRadius: "var(--linear-radius-md)",
-                      border: "var(--linear-border-width) solid var(--linear-color-hairline)",
-                      background: "var(--linear-color-canvas)",
-                      color: "var(--linear-color-ink)",
-                      fontSize: 13,
-                      fontFamily: "inherit",
-                      lineHeight: 1.45,
-                    }}
+                    style={{ ...textareaStyle, aspectRatio: "16 / 3" }}
                   />
+                </VStack>
+                <Divider />
+                <VStack gap={1.5}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <VStack gap={0.5}>
+                      <Text weight="medium" display="block">
+                        Event page write-up
+                      </Text>
+                      <Text size="sm" color="secondary" display="block">
+                        The full description on the event page. Written for you when you publish; edit it any time.
+                      </Text>
+                    </VStack>
+                    {!readOnly ? (
+                      <Button
+                        label={uploadingImage ? "Uploading…" : "Add image"}
+                        variant="secondary"
+                        size="sm"
+                        disabled={uploadingImage}
+                        onClick={() => writeupImageRef.current?.click()}
+                      />
+                    ) : null}
+                  </div>
+                  <input
+                    ref={writeupImageRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={(e) => void handleWriteupImage(e)}
+                  />
+                  <textarea
+                    ref={writeupRef}
+                    value={writeup}
+                    disabled={readOnly}
+                    onChange={(e) => setWriteup(e.target.value)}
+                    placeholder={WRITEUP_PLACEHOLDER}
+                    style={{ ...textareaStyle, minHeight: 220, resize: "vertical" }}
+                  />
+                  <Text size="sm" color="secondary" display="block">
+                    Formatting: <code>## Heading</code> · <code>- Bullet</code> ·{" "}
+                    <code>- [Link text](https://…)</code> · a YouTube link on its own line embeds the video.
+                    Leave a blank line between paragraphs.
+                  </Text>
                 </VStack>
               </VStack>
             </Card>

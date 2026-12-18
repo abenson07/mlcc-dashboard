@@ -38,7 +38,13 @@ export type EventFieldData = {
   /** True when location is free-text (not from Places) — address row is shown. */
   location_is_generic?: boolean;
   sponsorship_goal_cents?: number;
-  marketing?: { shortDescription: string; body: string; generatedAt: string };
+  marketing?: {
+    shortDescription: string;
+    body: string;
+    generatedAt: string;
+    /** Set when someone edits the write-up in the dashboard; publish then keeps it. */
+    editedAt?: string;
+  };
   /** Poster / social / custom materials (admin-migrate Settings). */
   documents?: EventDocumentAsset[];
 };

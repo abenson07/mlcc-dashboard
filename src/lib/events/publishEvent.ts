@@ -21,6 +21,11 @@ export async function publishEvent(supabase: SupabaseClient, event: Events): Pro
   try {
     const fieldData = parseEventFieldData(updated.field_data);
 
+    // Someone wrote or edited the page write-up in the dashboard: publish it as-is.
+    if (fieldData.marketing?.editedAt && fieldData.marketing.body.trim()) {
+      return updated as Events;
+    }
+
     const copy = await composeEventMarketingCopy({
       eventName: updated.name ?? "",
       startsAt: updated.starts_at ?? "",
@@ -28,6 +33,7 @@ export async function publishEvent(supabase: SupabaseClient, event: Events): Pro
       locationLabel: fieldData.location,
       committeeName: fieldData.committee,
       isExternal: fieldData.kind === "external",
+      organizerNotes: fieldData.description?.trim() || undefined,
       voiceToneMarkdown: getEventVoiceToneMarkdown(),
     });
 
