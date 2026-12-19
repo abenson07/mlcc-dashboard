@@ -27,6 +27,7 @@ import { getApiBase } from "@/lib/apiBase";
 import { useEventContext } from "./EventContext";
 import { EventQrCodesSection } from "./EventQrCodesSection";
 import { CoverImageCropModal } from "./CoverImageCropModal";
+import { EventWriteupEditor } from "./EventWriteupEditor";
 
 const MAX_COVER_UPLOAD_BYTES = 20 * 1024 * 1024;
 
@@ -89,12 +90,6 @@ const textareaStyle: React.CSSProperties = {
   fontFamily: "inherit",
   lineHeight: 1.45,
 };
-
-const WRITEUP_PLACEHOLDER = `A short intro about the event and who's hosting it.
-
-## What to expect
-- First thing to know
-- Second thing to know`;
 
 type EventMarketing = NonNullable<EventFieldData["marketing"]>;
 
@@ -491,8 +486,8 @@ export default function EventDetailsPanel({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const docFileRef = useRef<HTMLInputElement>(null);
-  const writeupRef = useRef<HTMLTextAreaElement>(null);
-  const writeupImageRef = useRef<HTMLInputElement>(null);
+  /** The saved write-up the editor was last in step with. */
+  const syncedWriteupRef = useRef("");
   const [docUploadId, setDocUploadId] = useState<string | null>(null);
 
   const snapshot = useMemo(
@@ -555,6 +550,7 @@ export default function EventDetailsPanel({
     setLocationIsGeneric(nextGeneric);
     setDescription(nextDescription);
     setWriteup(nextWriteup);
+    syncedWriteupRef.current = nextWriteup;
     setDocuments(nextDocs);
     setBaseline(
       JSON.stringify({
@@ -579,6 +575,18 @@ export default function EventDetailsPanel({
     hydrateFromEvent();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event?.id]);
+
+  // Publishing can write the page copy for you. Show it, unless there are unsaved edits here;
+  // otherwise the next save would overwrite it with what the editor still holds.
+  const savedWriteup = event?.fieldData.marketing?.body ?? "";
+  useEffect(() => {
+    if (!initialized || savedWriteup === syncedWriteupRef.current) return;
+    const untouched = writeup === syncedWriteupRef.current;
+    if (!untouched && writeup.trim() !== savedWriteup.trim()) return;
+    syncedWriteupRef.current = savedWriteup;
+    setWriteup(savedWriteup);
+    setBaseline((prev) => JSON.stringify({ ...JSON.parse(prev), writeup: savedWriteup }));
+  }, [initialized, savedWriteup, writeup]);
 
   if (loading && !event) {
     return <Text color="secondary">Loading event…</Text>;
@@ -704,33 +712,6 @@ export default function EventDetailsPanel({
       setUploadingImage(false);
       setDocUploadId(null);
       if (docFileRef.current) docFileRef.current.value = "";
-    }
-  }
-
-  async function handleWriteupImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (writeupImageRef.current) writeupImageRef.current.value = "";
-    if (!file || readOnly) return;
-    if (file.size > MAX_COVER_UPLOAD_BYTES) {
-      setError("That image is too large (max 20MB) — try a smaller file.");
-      return;
-    }
-    setUploadingImage(true);
-    setError(null);
-    try {
-      const url = await uploadCoverImage(file);
-      const line = `![Describe this image](${url})`;
-      const el = writeupRef.current;
-      setWriteup((prev) => {
-        const at = el ? el.selectionStart : prev.length;
-        const before = prev.slice(0, at).replace(/\s+$/, "");
-        const after = prev.slice(at).replace(/^\s+/, "");
-        return [before, line, after].filter(Boolean).join("\n\n");
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to upload image");
-    } finally {
-      setUploadingImage(false);
     }
   }
 
@@ -1047,51 +1028,25 @@ export default function EventDetailsPanel({
                 </VStack>
                 <Divider />
                 <VStack gap={1.5}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      justifyContent: "space-between",
-                      gap: 12,
-                    }}
-                  >
-                    <VStack gap={0.5}>
-                      <Text weight="medium" display="block">
-                        Event page write-up
-                      </Text>
-                      <Text size="sm" color="secondary" display="block">
-                        The full description on the event page. Written for you when you publish; edit it any time.
-                      </Text>
-                    </VStack>
-                    {!readOnly ? (
-                      <Button
-                        label={uploadingImage ? "Uploading…" : "Add image"}
-                        variant="secondary"
-                        size="sm"
-                        disabled={uploadingImage}
-                        onClick={() => writeupImageRef.current?.click()}
-                      />
-                    ) : null}
-                  </div>
-                  <input
-                    ref={writeupImageRef}
-                    type="file"
-                    accept="image/*"
-                    style={{ display: "none" }}
-                    onChange={(e) => void handleWriteupImage(e)}
-                  />
-                  <textarea
-                    ref={writeupRef}
+                  <VStack gap={0.5}>
+                    <Text weight="medium" display="block">
+                      Event page write-up
+                    </Text>
+                    <Text size="sm" color="secondary" display="block">
+                      The full description on the event page. Written for you when you publish; edit it any time.
+                    </Text>
+                  </VStack>
+                  <EventWriteupEditor
+                    key={event.id}
                     value={writeup}
-                    disabled={readOnly}
-                    onChange={(e) => setWriteup(e.target.value)}
-                    placeholder={WRITEUP_PLACEHOLDER}
-                    style={{ ...textareaStyle, minHeight: 220, resize: "vertical" }}
+                    onChange={setWriteup}
+                    readOnly={readOnly}
+                    onUploadImage={uploadCoverImage}
+                    maxImageBytes={MAX_COVER_UPLOAD_BYTES}
                   />
                   <Text size="sm" color="secondary" display="block">
-                    Formatting: <code>## Heading</code> · <code>- Bullet</code> ·{" "}
-                    <code>- [Link text](https://…)</code> · a YouTube link on its own line embeds the video.
-                    Leave a blank line between paragraphs.
+                    Select text and click the link button to add a link. A YouTube link on its own line shows
+                    up as a video.
                   </Text>
                 </VStack>
               </VStack>

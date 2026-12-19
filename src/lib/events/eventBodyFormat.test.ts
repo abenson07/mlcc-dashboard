@@ -60,11 +60,55 @@ describe("parseEventBody", () => {
     ]);
   });
 
-  it("leaves links and markers inside a sentence as text", () => {
+  it("leaves stray markers inside a sentence as text", () => {
+    const body = "Bring 5 * 3 * 2 cups - or #2 on the list. *RSVP required. [TBD] (maybe)";
+    expect(parseEventBody(body)).toEqual([{ kind: "paragraph", text: body }]);
+  });
+
+  it("links text inside a sentence, even with a stray space before the URL", () => {
     expect(
-      parseEventBody("See https://youtu.be/dQw4w9WgXcQ for more - or #2 on the list."),
+      parseEventBody("[Current needs are posted here] (https://example.org/volunteer) and vary."),
     ).toEqual([
-      { kind: "paragraph", text: "See https://youtu.be/dQw4w9WgXcQ for more - or #2 on the list." },
+      {
+        kind: "paragraph",
+        text: "Current needs are posted here and vary.",
+        spans: [
+          { text: "Current needs are posted here", href: "https://example.org/volunteer" },
+          { text: " and vary." },
+        ],
+      },
+    ]);
+  });
+
+  it("links bare URLs without swallowing the punctuation after them", () => {
+    expect(parseEventBody("RSVP (https://example.org/a).")).toEqual([
+      {
+        kind: "paragraph",
+        text: "RSVP (https://example.org/a).",
+        spans: [
+          { text: "RSVP (" },
+          { text: "https://example.org/a", href: "https://example.org/a" },
+          { text: ")." },
+        ],
+      },
+    ]);
+  });
+
+  it("never links unsafe URLs", () => {
+    const [block] = parseEventBody("[Click](javascript:alert(1))");
+    expect(block).not.toHaveProperty("spans");
+  });
+
+  it("reads numbered lists, bold and italic", () => {
+    expect(parseEventBody("1. **First**\n2. Then *this*")).toEqual([
+      {
+        kind: "list",
+        ordered: true,
+        items: [
+          { text: "First", spans: [{ text: "First", bold: true }] },
+          { text: "Then this", spans: [{ text: "Then " }, { text: "this", italic: true }] },
+        ],
+      },
     ]);
   });
 });
