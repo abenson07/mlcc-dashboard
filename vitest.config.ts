@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@marketing": path.resolve(__dirname, "./mlcc-website"),
     },
   },
 });

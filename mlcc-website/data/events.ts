@@ -3,12 +3,18 @@ import {
   type PublishedEventRow,
 } from "./mergePublishedEvents";
 
-export type EventDetailListItem = string | { text: string; href: string };
+/** A run of text with its formatting. "\n" in `text` is a line break. */
+export type EventInlineSpan = { text: string; bold?: boolean; italic?: boolean; href?: string };
+
+export type EventDetailListItem =
+  | string
+  | { text: string; href: string }
+  | { text: string; spans: EventInlineSpan[] };
 
 export type EventDetailBlock =
-  | { kind: "heading"; text: string; size?: "h5" | "h6" }
-  | { kind: "paragraph"; text: string; linkText?: string; href?: string }
-  | { kind: "list"; items: EventDetailListItem[] }
+  | { kind: "heading"; text: string; size?: "h5" | "h6"; spans?: EventInlineSpan[] }
+  | { kind: "paragraph"; text: string; linkText?: string; href?: string; spans?: EventInlineSpan[] }
+  | { kind: "list"; items: EventDetailListItem[]; ordered?: boolean; start?: number }
   | { kind: "video"; youtubeId: string; title: string }
   | { kind: "image"; src: string; alt: string; caption?: string };
 

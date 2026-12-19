@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { SectionLabel } from "@marketing/components/SectionLabel";
 import {
@@ -9,6 +10,7 @@ import {
   getEventPageHref,
   type Event,
   type EventDetailBlock,
+  type EventInlineSpan,
 } from "@marketing/data/events";
 
 const detailLabelClassName =
@@ -41,6 +43,31 @@ function getEventActionLabel(event: Event): string {
   return "Get directions";
 }
 
+const bodyLinkClassName =
+  "text-sparkles-navy underline decoration-1 underline-offset-2 hover:no-underline";
+
+function renderSpans(spans: EventInlineSpan[]) {
+  return spans.map((span, index) => {
+    let content: ReactNode = span.text;
+    if (span.italic) content = <em>{content}</em>;
+    if (span.bold) content = <strong className="font-bold">{content}</strong>;
+    if (!span.href) return <span key={index}>{content}</span>;
+
+    const opensNewTab = /^https?:/i.test(span.href);
+    return (
+      <a
+        key={index}
+        href={span.href}
+        target={opensNewTab ? "_blank" : undefined}
+        rel={opensNewTab ? "noopener noreferrer" : undefined}
+        className={`${bodyLinkClassName} break-words`}
+      >
+        {content}
+      </a>
+    );
+  });
+}
+
 function renderEventBody(blocks: EventDetailBlock[]) {
   return (
     <div className="font-body text-sparkles-navy">
@@ -52,7 +79,7 @@ function renderEventBody(blocks: EventDetailBlock[]) {
                 key={index}
                 className="mb-3 mt-4 font-display text-2xl leading-7 font-bold tracking-[-0.03125rem] text-puget-night"
               >
-                {block.text}
+                {block.spans ? renderSpans(block.spans) : block.text}
               </h6>
             );
           }
@@ -62,32 +89,27 @@ function renderEventBody(blocks: EventDetailBlock[]) {
               key={index}
               className="mb-3 mt-4 font-display text-[1.75rem] leading-8 font-bold tracking-[-0.0625rem] text-puget-night"
             >
-              {block.text}
+              {block.spans ? renderSpans(block.spans) : block.text}
             </h2>
           );
         }
 
         if (block.kind === "list") {
-          return (
+          const items = block.items.map((item, itemIndex) => (
+            <li key={itemIndex} className="text-base leading-6">
+              {typeof item === "string"
+                ? item
+                : renderSpans("spans" in item ? item.spans : [item])}
+            </li>
+          ));
+
+          return block.ordered ? (
+            <ol key={index} start={block.start} className="mb-4 list-decimal pl-6" role="list">
+              {items}
+            </ol>
+          ) : (
             <ul key={index} className="mb-4 list-disc pl-6" role="list">
-              {block.items.map((item) =>
-                typeof item === "string" ? (
-                  <li key={item} className="text-base leading-6">
-                    {item}
-                  </li>
-                ) : (
-                  <li key={item.text} className="text-base leading-6">
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sparkles-navy underline decoration-1 underline-offset-2 hover:no-underline"
-                    >
-                      {item.text}
-                    </a>
-                  </li>
-                ),
-              )}
+              {items}
             </ul>
           );
         }
@@ -123,6 +145,14 @@ function renderEventBody(blocks: EventDetailBlock[]) {
           );
         }
 
+        if (block.spans) {
+          return (
+            <p key={index} className="mb-4 whitespace-pre-line text-base leading-6">
+              {renderSpans(block.spans)}
+            </p>
+          );
+        }
+
         if (block.href && block.linkText && block.text.includes(block.linkText)) {
           const linkIndex = block.text.indexOf(block.linkText);
           const before = block.text.slice(0, linkIndex);
@@ -135,7 +165,7 @@ function renderEventBody(blocks: EventDetailBlock[]) {
                 href={block.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sparkles-navy underline decoration-1 underline-offset-2 hover:no-underline"
+                className={bodyLinkClassName}
               >
                 {block.linkText}
               </a>
