@@ -48,9 +48,9 @@ const contactItems: ContactItem[] = [
   {
     id: 3,
     title: "Parks Department",
-    detail: "+1 289 876 2331",
-    secondaryDetail: "parks@seattle.gov",
-    href: "tel:+12898762331",
+    detail: "(206) 684-4075",
+    secondaryDetail: "PKS_Info@seattle.gov",
+    href: "tel:+12066844075",
     icon: (
       <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
         <path d="M13 2a9 9 0 0 1 9 9" />
@@ -61,10 +61,9 @@ const contactItems: ContactItem[] = [
   },
   {
     id: 4,
-    title: "Transit Department",
-    detail: "Mon - Fri: 8AM - 8PM",
-    secondaryDetail: "transit@seattle.gov",
-    href: "tel:+12898762331",
+    title: "King County Metro Transit",
+    detail: "(206) 553-3000",
+    href: "tel:+12065533000",
     icon: (
       <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 6v6l-4-2" />
@@ -75,7 +74,7 @@ const contactItems: ContactItem[] = [
   {
     id: 5,
     title: "P.O. Box",
-    detail: "PO NUMBER HERE",
+    detail: "75595, Seattle, WA 98115",
     href: "/committees",
     icon: (
       <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
