@@ -36,6 +36,10 @@ function LocationIcon() {
 }
 
 function getEventActionLabel(event: Event): string {
+  if (event.actionLabel) {
+    return event.actionLabel;
+  }
+
   if (event.external) {
     return "View event";
   }

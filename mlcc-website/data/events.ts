@@ -37,6 +37,8 @@ export type Event = {
   imagePosition?: "left" | "right";
   href: string;
   external?: boolean;
+  /** Overrides the event page button text, e.g. "RSVP" when `href` is a sign-up form. */
+  actionLabel?: string;
   detail?: EventDetailContent;
   mapHref?: string;
   mapQuery?: string;
@@ -67,6 +69,9 @@ const EVENT_IMAGES = {
   // Cropped from the neighbor-made poster so card and hero crops don't cut off its text.
   caroling: "/images/events/caroling-maple-leaf-park.jpg",
   carolingPoster: "/images/events/caroling-maple-leaf-park-poster.webp",
+  // Organizers' flyer art, laid out wide so card and hero crops don't cut off the title.
+  quickBuildWorkshop: "/images/events/quick-build-workshop.jpg",
+  quickBuildWorkshopFlyer: "/images/events/quick-build-workshop-flyer.jpg",
 } as const;
 
 const EVENT_TIMEZONE = "America/Los_Angeles";
@@ -630,6 +635,53 @@ const CAROLING_DETAIL: EventDetailContent = {
   ],
 };
 
+const QUICK_BUILD_RSVP_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSdQWtZhahxWRLrU4UROHg2cfwhsj4uGPks2FEuFBP2arr3lNw/viewform";
+
+const QUICK_BUILD_WORKSHOP_DETAIL: EventDetailContent = {
+  blocks: [
+    {
+      kind: "paragraph",
+      text: "Our neighbors to the north, Urbanist Shoreline and the North City Neighborhood Association, are hosting a workshop with the Washington State Department of Transportation (WSDOT), and we're glad to help spread the word. Learn how Quick Build projects are making streets around the state safer for walking and biking, slowing down speeders, and bringing communities together.",
+    },
+    {
+      kind: "heading",
+      text: "What to expect",
+      size: "h5",
+    },
+    {
+      kind: "list",
+      items: [
+        "Runs from 2 to 4pm at the North City Water District office in Shoreline",
+        "Hear from Clara Cheeves, WSDOT's Sandy Williams Connecting Communities Program Manager, and Craig Schoenberg, WSDOT's Principal Active Transportation Engineer",
+        "Stay for an interactive workshop on how Quick Build could help create Shoreline's new Neighborhood Greenways",
+      ],
+    },
+    {
+      kind: "paragraph",
+      text: "RSVP with Urbanist Shoreline to let the organizers know you're coming.",
+      linkText: "RSVP with Urbanist Shoreline",
+      href: QUICK_BUILD_RSVP_URL,
+    },
+    {
+      kind: "heading",
+      text: "What is Quick Build?",
+      size: "h5",
+    },
+    {
+      kind: "paragraph",
+      text: "It's a way to put walking and biking projects on the ground that is faster, more affordable, and driven by the community. For a head start, read WSDOT's Quick Build Guide (PDF).",
+      linkText: "WSDOT's Quick Build Guide (PDF)",
+      href: "https://wsdot.wa.gov/sites/default/files/2025-10/Guide-Active-Transportation-QuickBuildGuideForPartnerAgencies.pdf",
+    },
+    {
+      kind: "image",
+      src: EVENT_IMAGES.quickBuildWorkshopFlyer,
+      alt: "Quick Build Transportation Workshop flyer from Urbanist Shoreline, WSDOT, and the North City Neighborhood Association: Sunday, January 24, 2 to 4pm, North City Water District HQ. RSVP at urbanistshoreline.org.",
+    },
+  ],
+};
+
 export const events: Event[] = [
   event({
     slug: "silent-book-club-at-watershed-pub",
@@ -879,6 +931,22 @@ export const events: Event[] = [
     image: EVENT_IMAGES.silentBookClub,
     href: "https://www.google.com/maps/search/?api=1&query=Watershed%20Pub%20Seattle",
     detail: SILENT_BOOK_CLUB_DETAIL,
+  }),
+  event({
+    slug: "quick-build-transportation-workshop",
+    title: "Quick Build Transportation Workshop",
+    dateIso: "2027-01-24T22:00:00.000Z",
+    shortDescription: "Learn how fast, low-cost projects make streets safer to walk and bike, in Shoreline",
+    locationName: "North City Water District, 1519 NE 177th St, Shoreline",
+    category: "Community",
+    image: EVENT_IMAGES.quickBuildWorkshop,
+    href: QUICK_BUILD_RSVP_URL,
+    external: true,
+    actionLabel: "RSVP",
+    mapHref:
+      "https://www.google.com/maps/search/?api=1&query=1519%20NE%20177th%20St%2C%20Shoreline%2C%20WA%2098155",
+    mapQuery: "1519 NE 177th St, Shoreline, WA 98155",
+    detail: QUICK_BUILD_WORKSHOP_DETAIL,
   }),
   event({
     slug: "silent-book-club-green-lake-library",
