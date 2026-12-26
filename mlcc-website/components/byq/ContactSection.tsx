@@ -14,7 +14,8 @@ type ContactItem = {
   title: string;
   detail: string;
   secondaryDetail?: string;
-  href: string;
+  /** Omit for entries with nothing to open, such as a mailing address. */
+  href?: string;
   icon: React.ReactNode;
 };
 
@@ -75,7 +76,6 @@ const contactItems: ContactItem[] = [
     id: 5,
     title: "P.O. Box",
     detail: "75595, Seattle, WA 98115",
-    href: "/committees",
     icon: (
       <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -342,7 +342,9 @@ export function ContactSection({ title = "Contact" }: { title?: string }) {
 
                 <div ref={listRef}>
                   <div className="border-t border-sparkles-navy/16" />
-                  {contactItems.map((item, i) => (
+                  {contactItems.map((item, i) => {
+                    const Row = item.href ? "a" : "div";
+                    return (
                     <div
                       key={item.id}
                       className={`transition-all duration-700 ease-out ${
@@ -350,8 +352,8 @@ export function ContactSection({ title = "Contact" }: { title?: string }) {
                       }`}
                       style={{ transitionDelay: `${i * 80}ms` }}
                     >
-                      <a
-                        href={item.href}
+                      <Row
+                        {...(item.href ? { href: item.href } : {})}
                         className="flex items-center justify-between gap-4 py-4 no-underline"
                       >
                         <div className="flex flex-col gap-1">
@@ -371,10 +373,11 @@ export function ContactSection({ title = "Contact" }: { title?: string }) {
                         <div className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-sparkles-blue text-sparkles-navy">
                           <div className="flex h-6 w-6 items-center justify-center">{item.icon}</div>
                         </div>
-                      </a>
+                      </Row>
                       <div className="border-t border-sparkles-navy/16" />
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
